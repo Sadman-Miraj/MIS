@@ -1,0 +1,484 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIS Chapter 3 — Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#0E1319; --bg-2:#151C24; --line:#243040;
+    --card:#FFFFFF; --ink:#131922; --ink-soft:#5A6673; --paper:#E9EDF1;
+    --on:#E7ECF1; --on-soft:#8A97A5;
+    --accent:#F2A93B;
+    --known:#3FB984; --review:#F2724B;
+    /* topic colors */
+    --t-found:#7C8AA0; --t-forces:#F2A93B; --t-strat:#38B2A0;
+    --t-value:#9B7BE0; --t-syn:#EC6A8C; --t-scale:#4FB0E8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 78% -10%, rgba(242,169,59,.10), transparent 60%),
+      radial-gradient(900px 500px at 0% 110%, rgba(79,176,232,.08), transparent 55%),
+      var(--bg);
+    color:var(--on);
+    font-family:"Inter",system-ui,sans-serif;
+    min-height:100vh;
+    padding:28px 18px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  .eyebrow{
+    font-family:"Space Grotesk";font-weight:600;font-size:12.5px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+  }
+  h1{
+    font-family:"Space Grotesk";font-weight:700;letter-spacing:-.02em;
+    font-size:clamp(26px,5.4vw,40px);line-height:1.04;margin:0 0 6px;
+  }
+  .sub{color:var(--on-soft);font-size:15px;margin:0 0 22px;max-width:52ch}
+
+  /* ---------- filter chips ---------- */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{
+    font-family:"Space Grotesk";font-weight:600;font-size:12.5px;letter-spacing:.02em;
+    color:var(--on-soft);background:var(--bg-2);border:1px solid var(--line);
+    padding:8px 13px;border-radius:999px;cursor:pointer;transition:.15s;
+    display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+  }
+  .chip:hover{color:var(--on);border-color:#33404f}
+  .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c,#7C8AA0)}
+  .chip .n{opacity:.6;font-size:11.5px}
+  .chip.active{color:#0E1319;background:var(--c,var(--accent));border-color:transparent}
+  .chip.active .dot{background:rgba(14,19,25,.55)}
+  .chip.active .n{opacity:.7}
+
+  /* ---------- stats ---------- */
+  .stats{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .bar{flex:1 1 200px;height:8px;background:var(--bg-2);border:1px solid var(--line);
+       border-radius:999px;overflow:hidden;min-width:160px}
+  .bar > i{display:block;height:100%;width:0;background:var(--known);
+           transition:width .35s ease;border-radius:999px}
+  .legend{display:flex;gap:14px;font-size:12.5px;color:var(--on-soft)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend b{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .count{font-family:"Space Grotesk";font-weight:600;color:var(--on);font-size:13px}
+
+  /* ---------- card ---------- */
+  .deck{perspective:1600px;margin:6px 0 20px}
+  .card{
+    position:relative;width:100%;min-height:360px;cursor:pointer;
+    transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.1,.2,1);
+  }
+  @media (prefers-reduced-motion: reduce){ .card{transition:none} }
+  .card.flip{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background:var(--card);color:var(--ink);border-radius:20px;
+    padding:26px 28px 22px;display:flex;flex-direction:column;
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.7), 0 2px 0 rgba(255,255,255,.04);
+    border-top:5px solid var(--c,var(--accent));overflow:hidden;
+  }
+  .back{transform:rotateY(180deg)}
+  .face .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .topic{
+    font-family:"Space Grotesk";font-weight:600;font-size:11.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--c,var(--accent));
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .topic .dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--accent))}
+  .kicker{font-family:"Space Grotesk";font-weight:600;font-size:12px;color:var(--ink-soft);letter-spacing:.04em}
+  .badge{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+         padding:3px 9px;border-radius:999px}
+  .badge.known{background:rgba(63,185,132,.15);color:#1f7a52}
+  .badge.review{background:rgba(242,114,75,.16);color:#c0431f}
+
+  .qlabel,.alabel{
+    font-family:"Space Grotesk";font-weight:600;font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--ink-soft);margin:0 0 10px;
+  }
+  .qtext{
+    font-family:"Space Grotesk";font-weight:700;letter-spacing:-.01em;
+    font-size:clamp(19px,3.4vw,25px);line-height:1.28;margin:0;color:var(--ink);
+  }
+  .atext{
+    font-size:clamp(15px,2.6vw,17px);line-height:1.55;margin:0;color:#20272F;
+    overflow-y:auto;padding-right:4px;
+  }
+  .facebody{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .back .facebody{justify-content:flex-start}
+  .hint{margin-top:14px;font-size:12px;color:var(--ink-soft);display:flex;align-items:center;gap:7px}
+  .hint svg{width:14px;height:14px;opacity:.7}
+
+  /* ---------- controls ---------- */
+  .rowmark{display:flex;gap:10px;margin-bottom:10px}
+  .mark{
+    flex:1;font-family:"Space Grotesk";font-weight:600;font-size:14px;cursor:pointer;
+    padding:13px 12px;border-radius:13px;border:1px solid var(--line);background:var(--bg-2);
+    color:var(--on);transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .mark:hover{border-color:#3a4757}
+  .mark.got:hover{border-color:var(--known);color:#8ff0c3}
+  .mark.rev:hover{border-color:var(--review);color:#ffb59b}
+
+  .nav{display:flex;align-items:center;gap:10px}
+  .btn{
+    font-family:"Space Grotesk";font-weight:600;font-size:14px;cursor:pointer;
+    padding:12px 16px;border-radius:12px;border:1px solid var(--line);
+    background:var(--bg-2);color:var(--on);transition:.15s;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:hover{border-color:#3a4757;color:#fff}
+  .btn.wide{flex:1}
+  .btn.primary{background:var(--accent);color:#0E1319;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.05);color:#0E1319}
+  .btn.icon{padding:12px 13px}
+  .btn svg{width:16px;height:16px}
+
+  .toolbar{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .toolbar .btn{flex:1;min-width:120px}
+  .toolbar .btn.on{border-color:var(--accent);color:var(--accent)}
+
+  .kb{margin-top:22px;color:var(--on-soft);font-size:12.5px;line-height:1.9;text-align:center}
+  kbd{font-family:"Space Grotesk";font-weight:600;font-size:11.5px;background:var(--bg-2);
+      border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:var(--on)}
+
+  .empty{display:none;text-align:center;color:var(--on-soft);padding:60px 20px}
+  .empty.show{display:block}
+  .empty h3{font-family:"Space Grotesk";color:var(--on);margin:0 0 8px}
+
+  @media (max-width:520px){
+    body{padding:20px 12px 40px}
+    .face{padding:22px 20px 18px}
+    .card{min-height:340px}
+    .nav .btn span.lbl{display:none}
+    .kb{display:none}
+  }
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">MIS · Chapter 3 · AIUB</p>
+  <h1>Competitive Advantage — Flashcards</h1>
+  <p class="sub">Read the question, answer it in your head, then flip. Mark each card <b>Got it</b> or <b>Review</b> to track what still needs work.</p>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="stats">
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="count" id="masterCount">0% mastered</div>
+    <div class="legend">
+      <span><b style="background:var(--known)"></b>Got it <span id="cKnown" class="count">0</span></span>
+      <span><b style="background:var(--review)"></b>Review <span id="cReview" class="count">0</span></span>
+    </div>
+  </div>
+
+  <div class="deck">
+    <div class="card" id="card" tabindex="0" role="button" aria-label="Flashcard. Press space or enter to flip.">
+      <div class="face front" id="frontFace">
+        <div class="top">
+          <span class="topic" id="fTopic"><span class="dot"></span><span id="fTopicName">Topic</span></span>
+          <span class="kicker" id="fCounter">1 / 42</span>
+        </div>
+        <div class="facebody">
+          <p class="qlabel">Question</p>
+          <p class="qtext" id="qText">—</p>
+        </div>
+        <div class="hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>
+          Tap card or press Space to reveal
+        </div>
+      </div>
+
+      <div class="face back" id="backFace">
+        <div class="top">
+          <span class="topic" id="bTopic"><span class="dot"></span><span id="bTopicName">Topic</span></span>
+          <span class="badge" id="bBadge" style="display:none"></span>
+        </div>
+        <div class="facebody">
+          <p class="alabel">Answer</p>
+          <p class="atext" id="aText">—</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty" id="empty">
+    <h3>No cards here yet</h3>
+    <p>You've cleared this filter. Switch topic or turn off “Review only”.</p>
+  </div>
+
+  <div id="controls">
+    <div class="rowmark">
+      <button class="mark got" id="btnGot">✓ Got it</button>
+      <button class="mark rev" id="btnRev">↻ Review</button>
+    </div>
+
+    <div class="nav">
+      <button class="btn icon" id="btnPrev" aria-label="Previous card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="lbl">Prev</span>
+      </button>
+      <button class="btn primary wide" id="btnFlip">Flip card</button>
+      <button class="btn icon" id="btnNext" aria-label="Next card">
+        <span class="lbl">Next</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" id="btnShuffle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+        Shuffle
+      </button>
+      <button class="btn" id="btnReview">Review only</button>
+      <button class="btn" id="btnReset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>
+        Reset
+      </button>
+    </div>
+  </div>
+
+  <div class="kb">
+    <kbd>←</kbd> <kbd>→</kbd> navigate &nbsp;·&nbsp; <kbd>Space</kbd> flip &nbsp;·&nbsp; <kbd>1</kbd> got it &nbsp;·&nbsp; <kbd>2</kbd> review &nbsp;·&nbsp; <kbd>S</kbd> shuffle
+  </div>
+</div>
+
+<script>
+/* ---------------- data ---------------- */
+const TOPICS = {
+  found:  {name:"Foundations",        color:"var(--t-found)"},
+  forces: {name:"Five Forces",        color:"var(--t-forces)"},
+  strat:  {name:"Strategies",         color:"var(--t-strat)"},
+  value:  {name:"Value Chain & Web",  color:"var(--t-value)"},
+  syn:    {name:"Synergies",          color:"var(--t-syn)"},
+  scale:  {name:"Scalability",        color:"var(--t-scale)"},
+};
+
+const CARDS = [
+  // Foundations
+  {t:"found", q:"What is “competitive advantage”?", a:"Doing something that lets a firm outperform rivals — higher profits, more customers, or being harder to copy — sustained over time. Information systems are a leading way to build it."},
+  {t:"found", q:"What is Industry 4.0?", a:"The “fourth industrial revolution” — fusing physical business with digital tech: automation, IoT, AI, big data, cloud. (1.0 = steam, 2.0 = electricity/mass production, 3.0 = computers, 4.0 = smart connected systems.)"},
+  {t:"found", q:"How do platforms like Uber and Airbnb create value without owning assets?", a:"Their “product” is an information system that connects people who have something (a car, a spare room) with people who need it. Uber owns no taxis; Airbnb owns no hotels."},
+
+  // Five Forces
+  {t:"forces", q:"Name Porter’s Five Forces.", a:"(1) Threat of new entrants, (2) Threat of substitutes, (3) Bargaining power of buyers/customers, (4) Bargaining power of suppliers, (5) Competitive rivalry among existing firms."},
+  {t:"forces", q:"What does Porter’s Five Forces model analyze?", a:"A company’s competitive environment — how attractive/profitable an industry is to compete in. The combined strength of the five forces determines how much profit is realistically available."},
+  {t:"forces", q:"Why is “rivalry” placed in the CENTRE of Porter’s diagram?", a:"Because it’s driven by all four other forces. Rivalry is highest when entry barriers are low, substitute threat is high, and suppliers/buyers try to control the market."},
+  {t:"forces", q:"Define a SUBSTITUTE product.", a:"A product that uses a DIFFERENT technology to solve the SAME economic need — e.g., Kindle for Nook, or tea for coffee."},
+  {t:"forces", q:"Difference between RIVALRY and a SUBSTITUTE? (classic exam trap)", a:"Rivalry = competition between the SAME kind of product (Coke vs Pepsi). Substitute = a DIFFERENT product meeting the same need (Coke vs water or juice)."},
+  {t:"forces", q:"When is the threat of NEW ENTRANTS lower (weaker)?", a:"When barriers to entry are high — e.g., existing firms have information systems that are difficult or very expensive to duplicate. Those IS act as barriers to entry."},
+  {t:"forces", q:"What are “barriers to entry”? Give examples.", a:"Obstacles that make entering an industry hard: high startup costs, patents/licenses, strong brands, economies of scale, and hard-to-copy technology/IS."},
+  {t:"forces", q:"When is SUPPLIER bargaining power HIGH?", a:"When there are few suppliers, or the supplier/brand is powerful, unique, and hard to switch from (e.g., Apple, Microsoft, auto makers). Many interchangeable suppliers = low supplier power."},
+  {t:"forces", q:"When is CUSTOMER / BUYER bargaining power HIGH?", a:"When there are a few large buyers purchasing in bulk (e.g., Walmart, government agencies). They can pressure sellers on price and terms."},
+  {t:"forces", q:"What happens to margins as the threat of substitutes increases?", a:"Margins fall — sellers must keep prices low to stay competitive with the substitutes."},
+  {t:"forces", q:"What is a “switching cost”?", a:"The pain — money, time, hassle, risk — a customer suffers to move to a competitor. Higher switching costs mean customers stay even when slightly unhappy."},
+  {t:"forces", q:"Give the classic “switching cost” example from the slides.", a:"Changing doctors: you must transfer all medical records, re-explain your history, and redo insurance/HIPAA forms. The hassle keeps patients loyal to a mediocre doctor."},
+  {t:"forces", q:"What is a substitute for Starbucks coffee (per the slide)?", a:"Jamba Juice, a tea house, a vitamin drink, or soda — different products meeting the same “nice drink / energy boost” need. (A RIVAL would be another coffee chain like Costa.)"},
+  {t:"forces", q:"For most industries, which force most determines competitiveness?", a:"The intensity of competitive rivalry among existing firms."},
+  {t:"forces", q:"How can information systems defend a firm within the Five Forces?", a:"By creating barriers to entry (hard-to-copy IS) and by raising switching costs (loyalty/intimacy systems). Both protect profit margins."},
+
+  // Strategies
+  {t:"strat", q:"Name the four generic strategies for dealing with competitive forces.", a:"(1) Low-cost leadership, (2) Product differentiation, (3) Focus on market niche, (4) Strengthen customer & supplier intimacy — each enabled by IT."},
+  {t:"strat", q:"What is LOW-COST LEADERSHIP + an example?", a:"Produce products/services at a lower price than competitors while enhancing quality and service (and wasting less raw material). Examples: Asda, EasyJet."},
+  {t:"strat", q:"What is PRODUCT DIFFERENTIATION + an example?", a:"Enable new products/services or greatly change customer convenience and experience, so customers pay more and stay loyal. Examples: Google, Apple iPhone."},
+  {t:"strat", q:"What is the FOCUS ON MARKET NICHE strategy + example?", a:"Use IS to serve one specific, narrow market extremely well — specialize. Example: Hilton Hotels, using Hilton Honors data to tailor stays for frequent travellers."},
+  {t:"strat", q:"What is CUSTOMER & SUPPLIER INTIMACY + examples?", a:"Use IS to build strong ties and loyalty and raise switching costs. Examples: Tesco, Amazon, Alibaba, DHL."},
+  {t:"strat", q:"What are “economies of scale”?", a:"As you produce more, cost per unit falls because fixed costs spread across more units. Software costing $1M is $1M/customer at 1 customer, but $1/customer at 1M customers."},
+  {t:"strat", q:"How does the Internet affect competitive advantage?", a:"It transforms or destroys some industries (travel agents, print encyclopedias, newspapers), intensifies rivalry via universal standards, but opens new ways to build brands, loyalty, and interactive experiences."},
+  {t:"strat", q:"Why does the Internet intensify rivalry?", a:"Universal standards lower barriers to entry — anyone can launch a website and compete globally, and customers can easily compare prices — so more entrants and thinner margins."},
+  {t:"strat", q:"Can a firm be BOTH low-cost AND differentiated?", a:"Traditionally they pull opposite ways (differentiation costs money). But with enough innovation a new product can be both better and cheaper — a genuine debate / discussion point."},
+
+  // Value chain & web
+  {t:"value", q:"What is the VALUE CHAIN?", a:"A view of a firm as a chain of activities, each adding value to the product. It splits into primary + support activities; use IS to boost the highest-value links."},
+  {t:"value", q:"List the PRIMARY activities of the value chain.", a:"(1) Inbound logistics, (2) Operations, (3) Outbound logistics, (4) Marketing & sales, (5) Service."},
+  {t:"value", q:"What are SUPPORT activities in the value chain?", a:"Activities that enable the primary ones: firm infrastructure, HR, technology development, and procurement."},
+  {t:"value", q:"How does Walmart use its value chain for advantage?", a:"IS supercharges its inbound/outbound LOGISTICS — real-time inventory, automatic reordering (vendor-managed inventory), efficient routing — keeping costs lowest, which executes its low-cost-leadership strategy."},
+  {t:"value", q:"What is a VALUE WEB?", a:"A collection of independent firms that use IT to coordinate their value chains to collectively produce a product/service for a market. (Value chain = inside one firm; value web = across many firms.)"},
+  {t:"value", q:"Give an example of a value web.", a:"The iPhone — Apple designs it, TSMC makes chips, Corning makes glass, Foxconn assembles, DHL ships, telecoms sell it — all synchronized by IT. No single firm makes it alone."},
+
+  // Synergies
+  {t:"syn", q:"What is a SYNERGY?", a:"When two organizations pool markets and expertise to lower costs and generate profits — the “1 + 1 = 3” effect where the whole is worth more than the sum of the parts."},
+  {t:"syn", q:"Give the slides’ example of synergy.", a:"JP Morgan Chase’s mergers with other banks gave it an instant nationwide network of retail branches in new regions, without building them from scratch."},
+
+  // Scalability
+  {t:"scale", q:"What is SCALABILITY?", a:"A system’s ability to grow to meet business needs — expanding supply of a product/service/process to meet demand while maintaining or improving profit margins as volume increases."},
+  {t:"scale", q:"Difference between GROWTH and SCALING?", a:"Growth = revenue and costs rise together. Scaling = revenue rises much faster than costs (costs stay nearly flat). True scalability is scaling, not just growth."},
+  {t:"scale", q:"What is “marginal cost” and why does it matter for scalability?", a:"The cost of serving one more customer. Low marginal cost is the heart of scalability — you add customers without adding cost proportionally."},
+  {t:"scale", q:"What are the three tests of whether a business is scalable?", a:"(1) Low marginal cost, (2) rising revenue, (3) runs with less owner involvement — it’s automated / systems-driven rather than manual."},
+  {t:"scale", q:"Which is more scalable — antivirus software or an FMCG (physical goods) company? Why?", a:"Antivirus software. Built once, then sold to millions at near-zero extra cost, so margins improve. FMCG needs more materials, manufacturing, and shipping per unit, so costs rise with sales."},
+  {t:"scale", q:"Give examples of scalable business types (per slides).", a:"Software, e-commerce, replicated products, social media, downloads, and line production / franchising."},
+  {t:"scale", q:"What does the McDonald’s / Ray Kroc story teach about scalability?", a:"Standardization enables scaling. Kroc set exact specs — weight, sauce amount, fat content — for every burger, so franchising worldwide kept quality consistent and built loyalty."},
+];
+
+/* ---------------- state ---------------- */
+const status = CARDS.map(()=> "new");   // "new" | "known" | "review"
+let filter = "all";
+let reviewOnly = false;
+let order = [];        // indices into CARDS, current working deck
+let pos = 0;
+let flipped = false;
+
+/* ---------------- build filter chips ---------------- */
+const chipsEl = document.getElementById("chips");
+function countFor(key){ return CARDS.filter(c=> key==="all" || c.t===key).length; }
+function buildChips(){
+  const entries = [["all","All Cards",null], ...Object.entries(TOPICS).map(([k,v])=>[k,v.name,v.color])];
+  chipsEl.innerHTML = entries.map(([k,label,color])=>{
+    const style = color? `--c:${color}`:"--c:var(--accent)";
+    return `<button class="chip" data-k="${k}" style="${style}">
+      <span class="dot"></span>${label}<span class="n">${countFor(k)}</span>
+    </button>`;
+  }).join("");
+  chipsEl.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click",()=>{ filter = ch.dataset.k; rebuild(true); });
+  });
+}
+
+/* ---------------- deck building ---------------- */
+function baseIndices(){
+  let idx = CARDS.map((_,i)=>i).filter(i=> filter==="all" || CARDS[i].t===filter);
+  if(reviewOnly) idx = idx.filter(i=> status[i]==="review");
+  return idx;
+}
+function rebuild(resetPos){
+  const idx = baseIndices();
+  // preserve current card if still present, else reset
+  const current = order[pos];
+  order = idx;
+  if(resetPos || current===undefined || !order.includes(current)){
+    pos = 0;
+  }else{
+    pos = order.indexOf(current);
+  }
+  flipped = false;
+  syncChips();
+  render();
+}
+function syncChips(){
+  chipsEl.querySelectorAll(".chip").forEach(ch=>{
+    ch.classList.toggle("active", ch.dataset.k===filter);
+  });
+}
+
+/* ---------------- shuffle ---------------- */
+function shuffle(){
+  for(let i=order.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  pos=0; flipped=false; render();
+}
+
+/* ---------------- render ---------------- */
+const card=document.getElementById("card");
+const empty=document.getElementById("empty");
+const controls=document.getElementById("controls");
+function setVar(el,name,val){ el.style.setProperty(name,val); }
+
+function render(){
+  const hasCards = order.length>0;
+  document.querySelector(".deck").style.display = hasCards? "block":"none";
+  controls.style.display = hasCards? "block":"none";
+  empty.classList.toggle("show", !hasCards);
+  updateStats();
+  if(!hasCards) return;
+
+  const i = order[pos];
+  const c = CARDS[i];
+  const col = TOPICS[c.t].color;
+
+  card.classList.toggle("flip", flipped);
+  // topic color on both faces
+  setVar(document.getElementById("frontFace"),"--c",col);
+  setVar(document.getElementById("backFace"),"--c",col);
+  document.getElementById("fTopic").style.setProperty("--c",col);
+  document.getElementById("bTopic").style.setProperty("--c",col);
+
+  document.getElementById("fTopicName").textContent = TOPICS[c.t].name;
+  document.getElementById("bTopicName").textContent = TOPICS[c.t].name;
+  document.getElementById("fCounter").textContent = (pos+1)+" / "+order.length;
+  document.getElementById("qText").textContent = c.q;
+  document.getElementById("aText").textContent = c.a;
+
+  // status badge on back
+  const badge=document.getElementById("bBadge");
+  if(status[i]==="known"){ badge.style.display="inline-block"; badge.className="badge known"; badge.textContent="Got it"; }
+  else if(status[i]==="review"){ badge.style.display="inline-block"; badge.className="badge review"; badge.textContent="Review"; }
+  else { badge.style.display="none"; }
+
+  // scroll answer back to top when card changes
+  document.getElementById("aText").scrollTop=0;
+}
+
+function updateStats(){
+  const known = status.filter(s=>s==="known").length;
+  const review = status.filter(s=>s==="review").length;
+  const pct = Math.round(known/CARDS.length*100);
+  document.getElementById("barfill").style.width = pct+"%";
+  document.getElementById("masterCount").textContent = pct+"% mastered";
+  document.getElementById("cKnown").textContent = known;
+  document.getElementById("cReview").textContent = review;
+}
+
+/* ---------------- actions ---------------- */
+function flip(){ flipped=!flipped; render(); }
+function next(){ if(order.length){ pos=(pos+1)%order.length; flipped=false; render(); } }
+function prev(){ if(order.length){ pos=(pos-1+order.length)%order.length; flipped=false; render(); } }
+function mark(kind){
+  if(!order.length) return;
+  const i=order[pos];
+  status[i]= (status[i]===kind)? "new" : kind;   // toggle off if same
+  // if we're in review-only mode and this card is no longer "review", it will drop out on rebuild
+  if(reviewOnly){ rebuild(false); }
+  else { // advance after marking for a fluid study flow
+    updateStats();
+    setTimeout(next, 140);
+  }
+}
+
+/* ---------------- wire up ---------------- */
+card.addEventListener("click", flip);
+document.getElementById("btnFlip").addEventListener("click",(e)=>{e.stopPropagation();flip();});
+document.getElementById("btnNext").addEventListener("click", next);
+document.getElementById("btnPrev").addEventListener("click", prev);
+document.getElementById("btnGot").addEventListener("click", ()=>mark("known"));
+document.getElementById("btnRev").addEventListener("click", ()=>mark("review"));
+document.getElementById("btnShuffle").addEventListener("click", shuffle);
+
+const btnReview=document.getElementById("btnReview");
+btnReview.addEventListener("click", ()=>{
+  reviewOnly=!reviewOnly;
+  btnReview.classList.toggle("on",reviewOnly);
+  btnReview.textContent = reviewOnly? "Showing review" : "Review only";
+  rebuild(true);
+});
+
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  for(let i=0;i<status.length;i++) status[i]="new";
+  reviewOnly=false; btnReview.classList.remove("on"); btnReview.textContent="Review only";
+  filter="all";
+  rebuild(true);
+});
+
+/* keyboard */
+document.addEventListener("keydown",(e)=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA") return;
+  switch(e.key){
+    case "ArrowRight": next(); break;
+    case "ArrowLeft": prev(); break;
+    case " ": case "Enter": e.preventDefault(); flip(); break;
+    case "1": mark("known"); break;
+    case "2": mark("review"); break;
+    case "s": case "S": shuffle(); break;
+  }
+});
+
+/* init */
+buildChips();
+filter="all";
+rebuild(true);
+</script>
